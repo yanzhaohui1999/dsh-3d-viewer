@@ -131,7 +131,7 @@ node scripts/run-headless.mjs "http://127.0.0.1:8098/scripts/model-smoke.html"
 | `src/context.js` | 纯逻辑的 `webglcontextlost` / `webglcontextrestored` 绑定（取消默认行为 + 可测） |
 | `src/format.js` | 纯路径辅助（`extOf`），不依赖 three/wasm，供 Node 单测直接 import |
 | `lib/client.js` | 构建产物（10.3 MB，含内联的 three 与 OCCT wasm），**提交进目录** |
-| `licenses/` | 随包分发的第三方许可文本（OCCT / occt-import-js，LGPL-2.1） |
+| `licenses/` | 随包分发的第三方许可文本（OCCT / occt-import-js 的 LGPL-2.1，以及 OCCT exception 原文） |
 | `index.js` | host 半，空 `apply()` |
 | `cordis.patch.yml` | bundle 的 `insert:` 一行 |
 | `locale/{zh,en}.json` | 插件名、说明与 UI 文案（`meta` + `ui`） |
@@ -169,8 +169,11 @@ npm run verify    # Node 侧 STEP 验收
 |---|---|---|---|
 | [three.js](https://threejs.org) | 0.169.0 | MIT | 构建时内联进 `lib/client.js` |
 | [occt-import-js](https://github.com/kovacsv/occt-import-js) | 0.0.23 | LGPL-2.1 | 构建时内联进 `lib/client.js`，其中含 OpenCASCADE（OCCT）编译出的 wasm |
+| [OpenCASCADE Technology](https://dev.opencascade.org)（OCCT） | 随 `occt-import-js@0.0.23` 构建的 wasm | LGPL-2.1 with OCCT exception | 由 emscripten 编译为 wasm，内联进 `lib/client.js` |
 
-原始许可文本随包分发，见 `licenses/license.occt.txt` 与 `licenses/license.occt-import-js.txt`（`package.json` 的 `files` 已包含，安装后会落在包里）。
+**OCCT 采用 LGPL-2.1 with OCCT exception**，例外条款原文见 [`licenses/license.occt-exception.txt`](licenses/license.occt-exception.txt)（逐字收录上游 [`OCCT_LGPL_EXCEPTION.txt`](https://github.com/Open-Cascade-SAS/OCCT/blob/master/OCCT_LGPL_EXCEPTION.txt)，exception version 1.0）。该例外允许以目标码分发含库头文件材料的程序，前提是在配套文档中显著声明使用了 Open CASCADE Technology —— 上表的组件清单即此声明。
+
+原始许可文本随包分发，见 `licenses/license.occt.txt`、`licenses/license.occt-exception.txt` 与 `licenses/license.occt-import-js.txt`（`package.json` 的 `files` 已包含，安装后会落在包里）。
 
 内联的 OCCT wasm 由 `occt-import-js@0.0.23` 构建：执行 `npm i --no-save occt-import-js@0.0.23` 后 `npm run build` 即可重建。按 LGPL-2.1 的要求，你可以先用自己构建的等价 wasm 替换 `node_modules/occt-import-js/dist/occt-import-js.wasm`，再重新 `npm run build`，从而替换 `lib/client.js` 里内联的那份二进制。
 
