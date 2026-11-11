@@ -1,0 +1,76 @@
+name: CI
+
+# 三个 DSH 插件仓库共用同一套门禁骨架(install → lint → test → 清单/包内容),
+# 差异只在「怎么装」和「怎么测」。这个包的半边是纯浏览器代码:
+#   lib/client.js —— 由 scripts/build.mjs 从 src/ 打出来的单文件(已提交,不再构建)
+#   index.js      —— 宿主半边
+# 所以测试不需要真浏览器、不需要 DSH 在跑;`npm test` 是 6 套离线断言,合计 159 条。
+#
+# 不进 CI 的:scripts/smoke-*.html(需要真浏览器)与 scripts/verify-step.mjs 的真模型校验
+# ——前者要 Chromium,后者要 samples/ 里的真实 STEP 文件;两者都是本机验收。
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# 取消被新提交取代的 PR 运行;push 运行不取消(它产出的就是合并后的信号)。
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          # package.json 没有 engines 字段 —— 按约定取 22。
+          # 注意:这里不用 `cache: npm`,因为 CI 是冷启动,缓存只会掩盖 lockfile 漂移。
+          node-version: 22
+
+      # 有 package-lock.json 就必须用 `npm ci`:它按 lock 原样装,lock 与 package.json
+      # 不同步会直接失败(这正是我们要的信号 —— `npm install` 会悄悄改 lock 再装)。
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      # 语法门。lib/client.js 是构建产物,一起过一遍:它能挡住「手改了产物、语法坏了」
+      # 这一类(不挡「产物与 src 不同步」,那需要 esbuild 重打再比对,不在 CI 里做)。
+      - name: Lint (syntax)
+        run: |
+          node --check index.js
+          node --check lib/client.js
+          for file in src/*.js scripts/*.mjs; do node --check "$file"; done
+
+      # 159 条:extof 9 / viewer 41 / fit 21 / limits 24 / context 13 / i18n 51
+      - name: Test (159 assertions)
+        run: npm test
+
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      # 清单完整性:package.json#dsh 的形状与每个被引用路径是否真的存在。
+      # 三个插件仓库共用同一份脚本(sha256 一致),详见脚本头部注释。
+      - name: Plugin manifest
+        run: node scripts/check-plugin-manifest.mjs
+
+      # 包内容:以 npm 自己的打包结果为准(不自写 files 通配匹配器),
+      # 核两件事 —— 清单引用的文件都在包里;包里没有 node_modules/.e2e/截图/日志。
+      - name: Package contents
+        run: |
+          npm pack --dry-run --json > "$RUNNER_TEMP/pack.json"
+          node scripts/check-plugin-manifest.mjs --pack "$RUNNER_TEMP/pack.json"
