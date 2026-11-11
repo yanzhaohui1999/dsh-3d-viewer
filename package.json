@@ -2,8 +2,15 @@
   "name": "dsh-3d-viewer",
   "version": "0.1.0",
   "type": "module",
-  "description": "3D model viewer for DeepSeek Harness: STEP / STP / STL / GLB / GLTF in the better-sidebar file tree, with a native document-preview fallback.",
+  "description": "在 DSH 侧栏里直接打开 STEP / STL / GLB / GLTF 模型，不必切换到 CAD 工具或先转格式。 View STEP / STL / GLB / GLTF models right inside the DeepSeek Harness sidebar — no CAD app, no format conversion.",
   "license": "MIT",
+  "author": {
+    "name": "yanzhaohui1999",
+    "url": "https://github.com/yanzhaohui1999"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/yanzhaohui1999/dsh-3d-viewer.git"
@@ -22,6 +29,7 @@
     "gltf",
     "viewer"
   ],
+  "main": "index.js",
   "exports": {
     ".": "./index.js",
     "./client": "./lib/client.js",
@@ -34,7 +42,10 @@
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
-    "licenses/*.txt"
+    "licenses/*.txt",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
   ],
   "dsh": {
     "bundle": {
