@@ -2,6 +2,26 @@
 
 本项目遵循 [Conventional Commits](https://www.conventionalcommits.org/),版本号遵循 SemVer。
 
+## [0.2.0] - 2026-11-12
+
+### 变更（破坏性）
+
+- **npm 包名改为 `@yanzhaohui1999/dsh-3d-viewer`**：原名 `dsh-3d-viewer` 已被他人发布
+  （0.2.2 / niaobu），继续发布/安装会拿到别人的代码。插件运行时 id 仍是 `dsh-3d-viewer`，
+  本地 `dsh plugin add .` 不受影响；用 `link:` 依赖的本地 profile 需同步 dependency key
+  （见 README「包名」）。
+- `peerDependencies.dsh-better-sidebar` 从 `>=0.19.0` 收紧为 `>=0.28.0 <0.29.0`：
+  0.24.1 在 DSH 0.2.1 上会停在 `pending (waiting for service: webRuntime)`。
+
+### 新增
+
+- `engines.dsh`（`>=0.2.1-rc.3 <0.3.0-0`）与 `engines.node`（`>=22`）：DSH 运行时会据此判兼容；
+  之前没有门槛，任意宿主都装得上。
+- `npm run check:compat`：断言上面三项元数据（可选 `DSH_APP_BOOT` 做运行时探针）。
+- `npm run build:check`：用 esbuild 把 `src/` 重打到临时文件，与已提交的 `lib/client.js`
+  逐字节比对，挡住「src 改了没重建、测试全绿、用户拿到旧 bundle」。
+  CI 加跑这一条与 `scripts/verify-step.mjs samples/cube-10mm.step`。
+
 ## [0.1.0] - 2026-11-08
 
 首个版本:在 DSH 侧栏里打开 STEP / STP / STL / GLB / GLTF 模型。

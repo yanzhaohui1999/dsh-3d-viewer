@@ -1,5 +1,8 @@
 # dsh-3d-viewer
 
+> npm 包名：**`@yanzhaohui1999/dsh-3d-viewer`**（v0.2.0 起）。插件运行时的 id 仍是
+> `dsh-3d-viewer`，`cordis.patch.yml` / `src/` 里的 id 不受包名影响 —— 详见「包名」。
+
 在 DSH 侧栏里直接打开 3D 模型：`.step` / `.stp` / `.stl` / `.glb` / `.gltf`。
 
 > CAD 的 STEP/STL 平时只能在 FreeCAD 里看；在 DSH 里聊到模型时，文件能直接在侧栏转起来，
@@ -31,11 +34,28 @@
 dsh plugin --profile web add .
 ```
 
-这条命令会同时把包写进 `dependencies` 和 `dsh.profile.bundles`（2026-11-03 在 DSH 0.2.1-rc.3 上实测：`pnpm add` 之后 bundles 自动多了 `dsh-3d-viewer`）。也可以在 Web 里「插件」→「添加插件」→ 本地目录填同一个路径。
+这条命令会同时把包写进 `dependencies` 和 `dsh.profile.bundles`（2026-11-03 在 DSH 0.2.1-rc.3 上实测：`pnpm add` 之后 bundles 自动多了包名；v0.2.0 起是 `@yanzhaohui1999/dsh-3d-viewer`）。也可以在 Web 里「插件」→「添加插件」→ 本地目录填同一个路径。
 
 `lib/client.js` 已构建并随目录提交，**装之前不需要 `npm install` 或构建**；`three` / `occt-import-js` / `esbuild` 是 `devDependencies`，只给重新构建用，安装时不会带进 profile。
 
-> 依赖版本：`dsh-better-sidebar` 请用 **0.28.x**。0.24.1 在 DSH 0.2.1 上会停在 `pending (waiting for service: webRuntime)` —— 那个服务在 0.2.1-rc.1 已改名为 `webStartup`。
+### 包名（2026-11-12 改）
+
+- **为什么改名**：`dsh-3d-viewer` 这个 npm 名已被他人发布（0.2.2 / niaobu）。继续用旧名，
+  `npm install dsh-3d-viewer` 会装到别人的代码，`npm publish` 会 403。v0.2.0 起改为
+  scoped 名 `@yanzhaohui1999/dsh-3d-viewer`，从根上避开冲突。
+- **运行时 id 不变，但 patch 的模块名要跟着包名走**：`cordis.patch.yml` 的 `id:` 仍是
+  `dsh-3d-viewer`（运行时身份），`name:` 已改成 `@yanzhaohui1999/dsh-3d-viewer`（模块说明符，
+  必须与 npm 包名一致）；`src/client.js` 里的 id 不需要动。
+- **本地 profile 注意**：如果有 profile（例如 `~/.dsh/profiles/dsh3d`）用
+  `"dsh-3d-viewer": "link:/path/to/repo"` 这种 link 依赖，改名后要把那个 key 同步成
+  `@yanzhaohui1999/dsh-3d-viewer`，再重新 install；本仓库不代改 `~/.dsh`。
+
+### 依赖版本
+
+`dsh-better-sidebar` 请用 **0.28.x**（`peerDependencies` 已收成 `>=0.28.0 <0.29.0`）。
+0.24.1 在 DSH 0.2.1 上会停在 `pending (waiting for service: webRuntime)` —— 那个服务在
+0.2.1-rc.1 已改名为 `webStartup`。`engines.dsh` 声明为 `>=0.2.1-rc.3 <0.3.0-0`，DSH 运行时
+会据此判兼容（没有这一项时，任意宿主都会被判「兼容」）。
 
 ## 用法
 

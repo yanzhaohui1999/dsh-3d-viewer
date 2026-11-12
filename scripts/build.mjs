@@ -1,14 +1,19 @@
 // Rebuild lib/client.js. The committed bundle is what users install, so this
 // only needs to run when src/ changes.
 import { execFileSync } from 'node:child_process'
-import { statSync } from 'node:fs'
+import { readFileSync, rmSync, statSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const require = createRequire(import.meta.url)
-const outfile = resolve(root, 'lib/client.js')
+// `--check`：把 src 重打成临时文件，与已提交的 lib/client.js 逐字节比对。
+// 发布的产物就是 lib/client.js，src 改了没重打，测试全绿、用户拿到旧 bundle —— 这条门禁挡它。
+const check = process.argv.includes('--check')
+const committed = resolve(root, 'lib/client.js')
+const outfile = check ? resolve(tmpdir(), `dsh-3d-viewer-bundle-check-${process.pid}.js`) : committed
 
 // esbuild is pinned in devDependencies (exactly 0.25.0) and resolved from
 // node_modules. The old `npx --yes esbuild@0.25.0` reached the network on every
@@ -53,4 +58,19 @@ try {
   process.exit(1)
 }
 
-console.log(`built lib/client.js (${statSync(outfile).size} bytes)`)
+if (!check) {
+  console.log(`built lib/client.js (${statSync(outfile).size} bytes)`)
+} else {
+  try {
+    const fresh = readFileSync(outfile)
+    const shipped = readFileSync(committed)
+    if (!fresh.equals(shipped)) {
+      console.error('✗ lib/client.js 与 src/ 不同步：先跑 `npm run build`，把产物一起提交')
+      process.exitCode = 1
+    } else {
+      console.log(`✓ lib/client.js 与 src/ 同步（${shipped.length} bytes）`)
+    }
+  } finally {
+    rmSync(outfile, { force: true })
+  }
+}
