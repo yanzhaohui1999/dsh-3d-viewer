@@ -59,9 +59,18 @@ jobs:
       - name: Bundle matches src
         run: npm run build:check
 
-      # 159 条:extof 9 / viewer 41 / fit 21 / limits 24 / context 13 / i18n 51
+      # 159 条:extof 9 / viewer 41 / fit 21 / limits 24 / context 13 / i18n 51。
+      # 加计数门:删掉一条断言也要红(否则「文档写 159、实际 158」永远发现不了)。
       - name: Test (159 assertions)
-        run: npm test
+        run: |
+          set -o pipefail
+          npm test | tee "$RUNNER_TEMP/test.log"
+          total=$(awk -F': ' '/assertions PASS/{split($2, a, " "); s += a[1]} END{print s+0}' "$RUNNER_TEMP/test.log")
+          echo "assertions=$total"
+          if [ "$total" -ne 159 ]; then
+            echo "✗ 断言数应为 159，实际 $total：要么删了测试，要么加了测试忘了改这里/文档" >&2
+            exit 1
+          fi
 
       # 解析器验收:samples/ 里的真实 STEP 已提交,离线一条命令可跑(以前以「需要真模型」为由不进 CI)。
       - name: STEP parser (real sample)
