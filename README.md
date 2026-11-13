@@ -49,6 +49,8 @@ dsh plugin --profile web add .
 - **本地 profile 注意**：如果有 profile（例如 `~/.dsh/profiles/dsh3d`）用
   `"dsh-3d-viewer": "link:/path/to/repo"` 这种 link 依赖，改名后要把那个 key 同步成
   `@yanzhaohui1999/dsh-3d-viewer`，再重新 install；本仓库不代改 `~/.dsh`。
+  2026-11-13 的只读扫描与逐行清单（含 lock / 符号链接要重生成）
+  见 [`docs/profile-migration-20261113.md`](docs/profile-migration-20261113.md)。
 
 ### 依赖版本
 
