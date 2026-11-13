@@ -4,7 +4,7 @@ name: CI
 # 差异只在「怎么装」和「怎么测」。这个包的半边是纯浏览器代码:
 #   lib/client.js —— 由 scripts/build.mjs 从 src/ 打出来的单文件(已提交,不再构建)
 #   index.js      —— 宿主半边
-# 所以测试不需要真浏览器、不需要 DSH 在跑;`npm test` 是 6 套离线断言,合计 159 条。
+# 所以测试不需要真浏览器、不需要 DSH 在跑;`npm test` 是 11 套离线断言,合计 607 条。
 #
 # 不进 CI 的只有 scripts/smoke-*.html(需要真浏览器)。
 # scripts/verify-step.mjs 已进 CI:samples/cube-10mm.step 已提交,离线可跑。
@@ -59,18 +59,14 @@ jobs:
       - name: Bundle matches src
         run: npm run build:check
 
-      # 159 条:extof 9 / viewer 41 / fit 21 / limits 24 / context 13 / i18n 51。
-      # 加计数门:删掉一条断言也要红(否则「文档写 159、实际 158」永远发现不了)。
-      - name: Test (159 assertions)
+      # 断言计数门:脚本从实际输出里累加每个套件的 `N assertions`(不是 cases),
+      # 再和 scripts/count-assertions.mjs 的基线比对;删测试/删断言都会红。
+      # 输出形如 `test-plugin: 23 cases, 121 assertions PASS`,旧 awk 取到的却是 23。
+      - name: Test (assertion count)
         run: |
           set -o pipefail
-          npm test | tee "$RUNNER_TEMP/test.log"
-          total=$(awk -F': ' '/assertions PASS/{split($2, a, " "); s += a[1]} END{print s+0}' "$RUNNER_TEMP/test.log")
-          echo "assertions=$total"
-          if [ "$total" -ne 159 ]; then
-            echo "✗ 断言数应为 159，实际 $total：要么删了测试，要么加了测试忘了改这里/文档" >&2
-            exit 1
-          fi
+          npm test 2>&1 | tee "$RUNNER_TEMP/test.log"
+          node scripts/count-assertions.mjs "$RUNNER_TEMP/test.log"
 
       # 解析器验收:samples/ 里的真实 STEP 已提交,离线一条命令可跑(以前以「需要真模型」为由不进 CI)。
       - name: STEP parser (real sample)
