@@ -12,7 +12,9 @@
     "iso": "Iso",
     "shot": "Screenshot",
     "loading": "Loading…",
-    "stats": "{triangles} triangles · {size} mm",
+    "stats": "{triangles} triangles · {size} {unit}",
+    "points": "{points} points",
+    "segments": "{segments} line segments",
     "noContent": "No file content was received",
     "webglUnavailable": "WebGL is not available in this environment"
   }

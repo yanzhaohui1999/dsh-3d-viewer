@@ -94,6 +94,25 @@ const TRIANGLE_GLTF = new TextEncoder().encode(JSON.stringify({
   buffers: [{ byteLength: 36, uri: `data:application/octet-stream;base64,${Buffer.from(TRIANGLE.buffer).toString('base64')}` }],
 })).buffer.slice(0)
 
+// glTF mode 0 (POINTS) and mode 1 (LINES) fixtures: three turns them into
+// THREE.Points / THREE.LineSegments, so they must not feed the triangle count.
+const POINTS = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0, 0, 0, 1, 1, 1, 1])
+const LINES = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0])
+function primitiveDoc(mode, count) {
+  return {
+    asset: { version: '2.0' },
+    scene: 0,
+    scenes: [{ nodes: [0] }],
+    nodes: [{ mesh: 0 }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0 }, mode }] }],
+    buffers: [{ byteLength: count * 12 }],
+    bufferViews: [{ buffer: 0, byteOffset: 0, byteLength: count * 12, target: 34962 }],
+    accessors: [{ bufferView: 0, componentType: 5126, count, type: 'VEC3', min: [0, 0, 0], max: [1, 1, 1] }],
+  }
+}
+const POINTS_GLB = buildGlb(primitiveDoc(0, 6), new Uint8Array(POINTS.buffer.slice(0)))
+const LINES_GLB = buildGlb(primitiveDoc(1, 4), new Uint8Array(LINES.buffer.slice(0)))
+
 // three's FileLoader dispatches a ProgressEvent; Node has no DOM, so the .gltf
 // (non-GLB) path needs this tiny shim. The .glb path never touches FileLoader.
 globalThis.ProgressEvent = class ProgressEvent {
@@ -110,6 +129,9 @@ globalThis.ProgressEvent = class ProgressEvent {
 {
   const model = await parseModel(readArrayBuffer(STL_PATH), 'stl')
   eq(model.triangles, 12, 'binary STL cube is 12 triangles')
+  eq(model.unit, 'mm', 'STL follows the CAD millimetre convention')
+  eq(model.points, 0, 'STL has no point primitives')
+  eq(model.segments, 0, 'STL has no line primitives')
   eq(model.zUp, true, 'STL is reported as Z-up')
   eq(model.size.length, 3, 'size has three axes')
   close(model.size[0], 10, 'STL size.x is 10 mm')
@@ -146,6 +168,7 @@ globalThis.ProgressEvent = class ProgressEvent {
 {
   const step = await parseModel(readArrayBuffer(STEP_PATH), 'step')
   eq(step.triangles, 12, 'STEP cube is tessellated into 12 triangles')
+  eq(step.unit, 'mm', 'STEP is reported in millimetres')
   eq(step.zUp, true, 'STEP is reported as Z-up')
   close(step.size[0], 10, 'STEP size.x is 10 mm')
   close(step.size[1], 10, 'STEP size.y is 10 mm')
@@ -168,6 +191,7 @@ globalThis.ProgressEvent = class ProgressEvent {
 {
   const glb = await parseModel(TRIANGLE_GLB, 'glb')
   eq(glb.triangles, 1, 'minimal GLB is one triangle')
+  eq(glb.unit, 'm', 'GLB linear distances are metres per the glTF 2.0 spec')
   eq(glb.zUp, false, 'GLB is not rotated (already Y-up)')
   close(glb.size[0], 1, 'GLB size.x')
   close(glb.size[1], 1, 'GLB size.y')
@@ -183,7 +207,20 @@ globalThis.ProgressEvent = class ProgressEvent {
 
   const gltf = await parseModel(TRIANGLE_GLTF, 'gltf')
   eq(gltf.triangles, 1, 'JSON glTF with an inline data: buffer parses')
+  eq(gltf.unit, 'm', 'JSON glTF is also in metres')
   eq(gltf.zUp, false, 'JSON glTF is not rotated')
+
+  // CAL-06: non-triangle primitives must not be divided by 3. GLTFLoader maps
+  // mode 0 to THREE.Points and mode 1 to THREE.LineSegments.
+  const cloud = await parseModel(POINTS_GLB, 'glb')
+  eq(cloud.triangles, 0, 'POINTS primitive is not reported as triangles')
+  eq(cloud.points, 6, 'POINTS primitive reports its six points')
+  eq(cloud.segments, 0, 'POINTS primitive reports no line segments')
+  close(cloud.size[0], 1, 'POINTS bounding box still reports size')
+  const wire = await parseModel(LINES_GLB, 'glb')
+  eq(wire.triangles, 0, 'LINES primitive is not reported as triangles')
+  eq(wire.points, 0, 'LINES primitive reports no points')
+  eq(wire.segments, 2, 'LINES primitive reports two segments')
 
   // A valid JSON document with no geometry is still "empty" for the viewer.
   const emptyDoc = new TextEncoder().encode(JSON.stringify({

@@ -299,7 +299,10 @@ function makeModel(overrides = {}) {
     group: disposable.group,
     log: disposable.log,
     triangles: 12,
+    points: 0,
+    segments: 0,
     size: [10, 10, 10],
+    unit: 'mm',
     ...overrides,
   }
 }
@@ -449,14 +452,37 @@ test('ready path: viewer built, model set, ready state carries stats', async () 
     eq(inst.setStateCalls[0].value, { kind: 'loading' })
     await tick()
     is(inst.setStateCalls.length, 2)
-    eq(inst.setStateCalls[1].value, { kind: 'ready', triangles: 123, size: [10, 10, 10] })
+    eq(inst.setStateCalls[1].value, {
+      kind: 'ready', triangles: 123, points: 0, segments: 0, size: [10, 10, 10], unit: 'mm',
+    })
     is(viewer.calls.setModel.length, 1)
     is(viewer.calls.setModel[0], model)
     is(inst.states[0].kind, 'ready')
 
     inst.render()
-    is(footerText(inst), 't:stats:{"triangles":123,"size":"10.00 × 10.00 × 10.00"}')
-    eq(t.last('stats').params, { triangles: 123, size: '10.00 × 10.00 × 10.00' })
+    is(footerText(inst), 't:stats:{"triangles":123,"size":"10.00 × 10.00 × 10.00","unit":"mm"}')
+    eq(t.last('stats').params, { triangles: 123, size: '10.00 × 10.00 × 10.00', unit: 'mm' })
+  })
+})
+
+test('point cloud: triangles stay 0 and the footer adds the point count', async () => {
+  const model = makeModel({ triangles: 0, points: 6, size: [1, 1, 1], unit: 'm' })
+  await withViewerMock({ parseModel: resolvedParse(model) }, async ({ viewer }) => {
+    const { t, inst, host } = makeSurface({ bytes: new ArrayBuffer(16), path: '/models/cloud.GLB' })
+    inst.refs[0].current = host
+    inst.runEffects()
+    await tick()
+    eq(inst.setStateCalls[1].value, {
+      kind: 'ready', triangles: 0, points: 6, segments: 0, size: [1, 1, 1], unit: 'm',
+    })
+    is(viewer.calls.setModel.length, 1)
+    inst.render()
+    is(
+      footerText(inst),
+      't:stats:{"triangles":0,"size":"1.00 × 1.00 × 1.00","unit":"m"} · t:points:{"points":6}',
+    )
+    eq(t.last('points').params, { points: 6 })
+    is(t.callsFor('segments').length, 0)
   })
 })
 

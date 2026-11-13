@@ -60,11 +60,14 @@ ok(en('fit'), 'Fit', 'en toolbar label')
 ok(zh('fit'), '适配', 'zh toolbar label')
 ok(en('loading'), 'Loading…', 'en loading status')
 ok(zh('loading'), '解析中…', 'zh loading status')
-ok(en('stats', { triangles: 12, size: '10.00 × 10.00 × 10.00' }), '12 triangles · 10.00 × 10.00 × 10.00 mm', 'en stats interpolate count and size')
-ok(zh('stats', { triangles: 12, size: '10.00 × 10.00 × 10.00' }), '12 三角面 · 10.00 × 10.00 × 10.00 mm', 'zh stats interpolate count and size')
+ok(en('stats', { triangles: 12, size: '10.00 × 10.00 × 10.00', unit: 'mm' }), '12 triangles · 10.00 × 10.00 × 10.00 mm', 'en stats interpolate count, size and unit')
+ok(zh('stats', { triangles: 12, size: '10.00 × 10.00 × 10.00', unit: 'mm' }), '12 三角面 · 10.00 × 10.00 × 10.00 mm', 'zh stats interpolate count, size and unit')
+ok(en('stats', { triangles: 0, size: '1.00 × 1.00 × 1.00', unit: 'm' }), '0 triangles · 1.00 × 1.00 × 1.00 m', 'glTF stats show metres, not mm')
+ok(en('points', { points: 6 }), '6 points', 'en point-cloud count')
+ok(zh('segments', { segments: 3 }), '3 线段', 'zh line-segment count')
 ok(en('missing-key'), 'missing-key', 'unknown keys stay visible instead of blank')
 ok(createTranslator('fr')('fit'), 'Fit', 'unsupported locale falls back to en')
-ok(createTranslator('en')('stats', { triangles: 3 }), '3 triangles · {size} mm', 'missing params keep their placeholder')
+ok(createTranslator('en')('stats', { triangles: 3 }), '3 triangles · {size} {unit}', 'missing params keep their placeholder')
 
 // ---------------------------------------------------------------------------
 // Host wiring: dictionaries are registered under our namespace, host text

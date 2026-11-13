@@ -60,7 +60,14 @@ export function createComponents(React, t = createTranslator()) {
           return
         }
         viewer.setModel(model)
-        setState({ kind: 'ready', triangles: model.triangles, size: model.size })
+        setState({
+          kind: 'ready',
+          triangles: model.triangles,
+          points: model.points || 0,
+          segments: model.segments || 0,
+          size: model.size,
+          unit: model.unit || 'mm',
+        })
       }).catch((error) => {
         if (alive) setState({ kind: 'error', message: error?.message || String(error) })
       })
@@ -89,9 +96,12 @@ export function createComponents(React, t = createTranslator()) {
     const size = state.kind === 'ready'
       ? state.size.map((n) => n.toFixed(2)).join(' × ')
       : ''
-    const stats = state.kind === 'ready'
-      ? t('stats', { triangles: state.triangles, size })
-      : ''
+    let stats = ''
+    if (state.kind === 'ready') {
+      stats = t('stats', { triangles: state.triangles, size, unit: state.unit })
+      if (state.points > 0) stats += ` · ${t('points', { points: state.points })}`
+      if (state.segments > 0) stats += ` · ${t('segments', { segments: state.segments })}`
+    }
 
     return h('div', {
       style: {

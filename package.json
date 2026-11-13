@@ -1,6 +1,6 @@
 {
   "name": "@yanzhaohui1999/dsh-3d-viewer",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "description": "在 DSH 侧栏里直接打开 STEP / STL / GLB / GLTF 模型，不必切换到 CAD 工具或先转格式。 View STEP / STL / GLB / GLTF models right inside the DeepSeek Harness sidebar — no CAD app, no format conversion.",
   "license": "MIT",

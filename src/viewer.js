@@ -114,18 +114,35 @@ export async function parseModel(buffer, ext) {
   const box = new THREE.Box3().setFromObject(group)
   if (!isFinite(box.min.x)) throw new Error('模型为空，没有可显示的几何体')
 
+  // Count by primitive kind, not by vertex count: GLTFLoader maps glTF mode 0
+  // (POINTS) to THREE.Points and modes 1-3 to THREE.Line*, so only Mesh nodes
+  // are triangles (strip/fan are converted to triangles by the loader). The old
+  // vertex-count formula reported a 6-point cloud as "2 triangles" (CAL-06).
   let triangles = 0
+  let points = 0
+  let segments = 0
   group.traverse((node) => {
     const g = node.geometry
     if (!g) return
-    triangles += g.index ? g.index.count / 3 : (g.attributes.position?.count || 0) / 3
+    const count = g.index ? g.index.count : (g.attributes.position?.count || 0)
+    if (node.isPoints) points += count
+    else if (node.isLine) {
+      if (node.isLineSegments) segments += count / 2
+      else if (node.isLineLoop) segments += count
+      else segments += Math.max(count - 1, 0)
+    } else if (node.isMesh) triangles += count / 3
   })
   const size = box.getSize(new THREE.Vector3())
   return {
     group,
     // STEP/STL carry CAD's Z-up convention; glTF is already Y-up per spec.
     zUp: e === 'step' || e === 'stp' || e === 'stl',
+    // glTF 2.0 defines linear distances in meters; STEP/STL follow CAD's
+    // millimetre convention. Values are not rescaled, so report the source unit.
+    unit: e === 'glb' || e === 'gltf' ? 'm' : 'mm',
     triangles: Math.round(triangles),
+    points: Math.round(points),
+    segments: Math.round(segments),
     size: [size.x, size.y, size.z],
     center: box.getCenter(new THREE.Vector3()),
   }

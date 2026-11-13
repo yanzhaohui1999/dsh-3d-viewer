@@ -9,11 +9,11 @@ const MODEL_EXTS = new Set(['step', 'stp', 'stl', 'glb', 'gltf'])
 
 function formatBytes(bytes) {
   if (bytes >= 1024 * 1024) {
-    const mb = bytes / (1024 * 1024)
-    // Integer caps read better as "64 MB"; odd sizes keep one decimal.
-    return `${Number.isInteger(mb) ? mb : mb.toFixed(1)} MB`
+    const mib = bytes / (1024 * 1024)
+    // Binary units use IEC names: 1024-based MB is really MiB.
+    return `${Number.isInteger(mib) ? mib : mib.toFixed(1)} MiB`
   }
-  return `${Math.ceil(bytes / 1024)} KB`
+  return `${Math.ceil(bytes / 1024)} KiB`
 }
 
 /**
