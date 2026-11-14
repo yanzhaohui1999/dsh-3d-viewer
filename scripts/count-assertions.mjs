@@ -8,6 +8,11 @@
 // really counting cases, and any suite that prints `X cases, Y assertions`
 // made the total unmatchable (always red or quietly meaningless).
 //
+// Each suite's number is now produced by scripts/counting-assert.mjs (a Proxy
+// around node:assert that counts only assertions which really passed), so a
+// commented-out assert lowers the total instead of leaving a hand-written
+// counter untouched.
+//
 // Usage:
 //   npm test 2>&1 | tee /tmp/test.log
 //   node scripts/count-assertions.mjs /tmp/test.log

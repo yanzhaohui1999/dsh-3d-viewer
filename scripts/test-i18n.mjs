@@ -2,7 +2,7 @@
 // P3-2). Plain Node: ../src/i18n.js imports the same locale/*.json files the
 // plugin ships, and takes a fake locale service for the host path.
 // Run: npm test
-import assert from 'node:assert/strict'
+import assert, { assertionCount } from './counting-assert.mjs'
 import { readFile } from 'node:fs/promises'
 import {
   LOCALE_NAMESPACE,
@@ -13,14 +13,11 @@ import {
   pickLocale,
 } from '../src/i18n.js'
 
-let assertions = 0
 function ok(actual, expected, label) {
   assert.deepEqual(actual, expected, label)
-  assertions += 1
 }
 function truthy(value, label) {
   assert.ok(value, label)
-  assertions += 1
 }
 
 const zhFile = JSON.parse(await readFile(new URL('../locale/zh.json', import.meta.url), 'utf8'))
@@ -104,4 +101,4 @@ ok(createTranslator('en')('stats', { triangles: 3 }), '3 triangles · {size} {un
   truthy(['No file content was received', '没有读到文件内容'].includes(t('noContent')), 'local fallback covers status text')
 }
 
-console.log(`test-i18n: ${assertions} assertions PASS`)
+console.log(`test-i18n: ${assertionCount()} assertions PASS`)

@@ -1,7 +1,7 @@
 // Unit test for extOf (review 2026-11-08 P1-2). Plain Node, no three/wasm:
 // extOf lives in ../src/format.js precisely so this file can import the real
 // implementation instead of re-declaring it. Run: npm test
-import assert from 'node:assert/strict'
+import assert, { assertionCount } from './counting-assert.mjs'
 import { extOf } from '../src/format.js'
 
 const cases = [
@@ -19,9 +19,7 @@ const cases = [
   [undefined, ''],
 ]
 
-let assertions = 0
 for (const [input, expected] of cases) {
   assert.equal(extOf(input), expected, `extOf(${JSON.stringify(input)})`)
-  assertions += 1
 }
-console.log(`test-extof: ${assertions} assertions PASS`)
+console.log(`test-extof: ${assertionCount()} assertions PASS`)

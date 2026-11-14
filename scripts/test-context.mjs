@@ -2,13 +2,11 @@
 // Plain Node, no DOM and no GPU: ../src/context.js is deliberately framework-free,
 // so a mock canvas can drive the real event callbacks.
 // Run: npm test
-import assert from 'node:assert/strict'
+import assert, { assertionCount } from './counting-assert.mjs'
 import { installContextRecovery, CONTEXT_LOST, CONTEXT_RESTORED } from '../src/context.js'
 
-let assertions = 0
 function ok(actual, expected, label) {
   assert.deepEqual(actual, expected, label)
-  assertions += 1
 }
 
 function fakeCanvas() {
@@ -58,16 +56,13 @@ function fakeCanvas() {
   canvas.dispatch(CONTEXT_RESTORED, { type: CONTEXT_RESTORED })
   ok(seen.length, 2, 'detached callbacks are not invoked')
   assert.doesNotThrow(detach, 'detach is idempotent')
-  assertions += 1
 }
 
 // Defensive shapes: a missing target, missing handlers and an event without
 // preventDefault must all be no-ops instead of throwing from inside the handler.
 {
   assert.doesNotThrow(() => installContextRecovery(null, {}), 'null canvas returns a no-op')
-  assertions += 1
   assert.doesNotThrow(() => installContextRecovery(undefined), 'undefined canvas returns a no-op')
-  assertions += 1
 
   const canvas = fakeCanvas()
   let lost = 0
@@ -76,9 +71,8 @@ function fakeCanvas() {
     () => canvas.dispatch(CONTEXT_LOST, { type: CONTEXT_LOST }),
     'an event without preventDefault does not throw',
   )
-  assertions += 1
   ok(lost, 1, 'onLost still runs without a preventDefault method')
   detach()
 }
 
-console.log(`test-context: ${assertions} assertions PASS`)
+console.log(`test-context: ${assertionCount()} assertions PASS`)

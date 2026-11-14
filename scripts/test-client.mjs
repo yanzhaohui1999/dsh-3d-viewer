@@ -2,17 +2,14 @@
 // module and its factory resolves React through the host's `require`.
 // The module CSS/Three/wasm graph is loaded for real; scripts/wasm-loader.mjs
 // makes the occt wasm importable outside esbuild. Run: npm test
-import assert from 'node:assert/strict'
+import assert, { assertionCount } from './counting-assert.mjs'
 import { register } from 'node:module'
 
-let assertions = 0
 function ok(value, label) {
   assert.ok(value, label)
-  assertions += 1
 }
 function eq(actual, expected, label) {
   assert.deepEqual(actual, expected, label)
-  assertions += 1
 }
 
 // The DSH client module loader is a global installed by the host before the
@@ -58,7 +55,6 @@ eq(typeof plugin.apply, 'function', 'plugin exposes apply()')
 // dropping the argument makes apply() throw before any registration happens.
 const ctx = { inject() {} }
 assert.doesNotThrow(() => plugin.apply(ctx), 'apply() runs with the required React')
-assertions += 1
 eq(plugin.apply(ctx), undefined, 'apply() has no return value')
 
-console.log(`test-client: ${assertions} assertions PASS`)
+console.log(`test-client: ${assertionCount()} assertions PASS`)

@@ -2,22 +2,18 @@
 // 2026-11-08 P2-2 / P2-5). Plain Node, no DOM and no wasm: the helpers live in
 // ../src/dispose.js and ../src/gltf.js precisely so this file can import the
 // real implementations and drive them with mocks. Run: npm test
-import assert from 'node:assert/strict'
+import assert, { assertionCount } from './counting-assert.mjs'
 import { disposeMaterial, disposeObject3D } from '../src/dispose.js'
 import { externalGltfUris, assertSelfContainedGltf, isGlbBuffer } from '../src/gltf.js'
 
-let assertions = 0
 function ok(actual, expected, label) {
   assert.deepEqual(actual, expected, label)
-  assertions += 1
 }
 function throws(fn, pattern, label) {
   assert.throws(fn, pattern, label)
-  assertions += 1
 }
 function doesNotThrow(fn, label) {
   assert.doesNotThrow(fn, label)
-  assertions += 1
 }
 
 // ---------------------------------------------------------------------------
@@ -223,4 +219,4 @@ function glbFromJson(json, bin) {
   ok(isGlbBuffer(renamed), false, 'renamed JSON glTF carries no GLB magic')
 }
 
-console.log(`test-viewer: ${assertions} assertions PASS`)
+console.log(`test-viewer: ${assertionCount()} assertions PASS`)

@@ -3,7 +3,7 @@
 // cannot import; scripts/wasm-loader.mjs teaches Node to read it as a
 // Uint8Array (the browser bundle gets the same bytes via esbuild's binary
 // loader). Run: npm test
-import assert from 'node:assert/strict'
+import assert, { assertionCount } from './counting-assert.mjs'
 import { readFileSync } from 'node:fs'
 import { register } from 'node:module'
 import * as THREE from 'three'
@@ -11,26 +11,20 @@ import * as THREE from 'three'
 register(new URL('./wasm-loader.mjs', import.meta.url))
 const { parseModel, ModelViewer, extOf } = await import('../src/viewer.js')
 
-let assertions = 0
 function ok(value, label) {
   assert.ok(value, label)
-  assertions += 1
 }
 function eq(actual, expected, label) {
   assert.deepEqual(actual, expected, label)
-  assertions += 1
 }
 function close(actual, expected, label, epsilon = 1e-6) {
   assert.ok(Math.abs(actual - expected) <= epsilon, `${label}: ${actual} != ${expected}`)
-  assertions += 1
 }
 async function rejects(fn, pattern, label) {
   await assert.rejects(fn, pattern, label)
-  assertions += 1
 }
 function throws(fn, pattern, label) {
   assert.throws(fn, pattern, label)
-  assertions += 1
 }
 
 /** Read a fixture as a real ArrayBuffer (what the host hands the component). */
@@ -823,7 +817,6 @@ function makeViewer(overrides = {}) {
       withWindow({ removeEventListener() {} }, () => viewer.dispose())
     })
   }, 'dispose is safe to call twice')
-  assertions += 1
 }
 
-console.log(`test-viewer-parse: ${assertions} assertions PASS`)
+console.log(`test-viewer-parse: ${assertionCount()} assertions PASS`)

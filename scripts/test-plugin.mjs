@@ -4,7 +4,7 @@
 // real three.js/wasm-backed viewer.js, so registerHooks() redirects that one
 // specifier to a mock data:URL module before the dynamic import.
 // Run: node scripts/test-plugin.mjs
-import assert from 'node:assert/strict'
+import assert, { assertionCount } from './counting-assert.mjs'
 import { registerHooks } from 'node:module'
 import { UI_DICTIONARIES, LOCALE_NAMESPACE, detectLocale } from '../src/i18n.js'
 
@@ -32,19 +32,14 @@ const { createPlugin, VIEWER_EXTS, BODY_ID, VIEWER_ID } = await import('../src/m
 // ---------------------------------------------------------------------------
 // Assertion helpers.
 // ---------------------------------------------------------------------------
-let assertions = 0
-
 function ok(value, label = '') {
   assert.ok(value, label)
-  assertions += 1
 }
 function is(actual, expected, label = '') {
   assert.equal(actual, expected, label)
-  assertions += 1
 }
 function eq(actual, expected, label = '') {
   assert.deepEqual(actual, expected, label)
-  assertions += 1
 }
 
 // ---------------------------------------------------------------------------
@@ -397,7 +392,6 @@ test('load() rejects with the HTTP status when the response is not ok', async ()
       },
       'non-ok response rejects with the status',
     )
-    assertions += 1
     is(calls.length, 1)
     is(device.rec.hostRoutes.length, 1)
   })
@@ -544,8 +538,8 @@ if (failures.length > 0) {
     const message = failure.error && failure.error.stack ? failure.error.stack : String(failure.error)
     console.error(`FAIL test-plugin › ${failure.name}\n  ${message.split('\n').join('\n  ')}`)
   }
-  console.error(`test-plugin: ${cases.length - failures.length}/${cases.length} cases passed, ${failures.length} failed, ${assertions} assertions`)
+  console.error(`test-plugin: ${cases.length - failures.length}/${cases.length} cases passed, ${failures.length} failed, ${assertionCount()} assertions`)
   process.exitCode = 1
 } else {
-  console.log(`test-plugin: ${cases.length} cases, ${assertions} assertions PASS`)
+  console.log(`test-plugin: ${cases.length} cases, ${assertionCount()} assertions PASS`)
 }

@@ -1,17 +1,14 @@
 // Unit test for the parser input cap (review 2026-11-08 P3-4).
 // Plain Node, no three/wasm: assertFileSize lives in ../src/limits.js.
 // Run: npm test
-import assert from 'node:assert/strict'
+import assert, { assertionCount } from './counting-assert.mjs'
 import { assertFileSize, assertFileSizeForExt, MAX_FILE_BYTES } from '../src/limits.js'
 
-let assertions = 0
 function ok(fn, label) {
   assert.doesNotThrow(fn, label)
-  assertions += 1
 }
 function throws(fn, pattern, label) {
   assert.throws(fn, pattern, label)
-  assertions += 1
 }
 
 ok(() => assertFileSize({ byteLength: 0 }), 'empty buffer passes')
@@ -44,7 +41,6 @@ throws(
 )
 ok(() => assertFileSize(null), 'missing buffer is left to the parser')
 assert.equal(MAX_FILE_BYTES, 64 * 1024 * 1024, 'default cap is 64 MiB')
-assertions += 1
 
 // fix5: .glb/.gltf now go through the same cap as STEP/STL, before JSON.parse.
 for (const ext of ['glb', 'gltf', 'GLB', 'GLTF', 'stl', 'step', 'stp']) {
@@ -56,6 +52,5 @@ for (const ext of ['glb', 'gltf', 'GLB', 'GLTF', 'stl', 'step', 'stp']) {
   ok(() => assertFileSizeForExt({ byteLength: MAX_FILE_BYTES }, ext), `.${ext} at the cap passes`)
 }
 assert.equal(assertFileSizeForExt({ byteLength: MAX_FILE_BYTES + 1 }, 'txt'), 0, 'unknown extension is left to the format error')
-assertions += 1
 
-console.log(`test-limits: ${assertions} assertions PASS`)
+console.log(`test-limits: ${assertionCount()} assertions PASS`)

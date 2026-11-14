@@ -5,7 +5,7 @@
 // forwards to globalThis.__viewerMock, which each case installs. dispose.js and
 // i18n.js stay real (the teardown assertions use the real disposeObject3D).
 // Run: node scripts/test-body.mjs
-import assert from 'node:assert/strict'
+import assert, { assertionCount } from './counting-assert.mjs'
 import { registerHooks } from 'node:module'
 
 const VIEWER_MOCK_URL = 'data:text/javascript,' + encodeURIComponent(`
@@ -40,21 +40,17 @@ registerHooks({
 const { createComponents } = await import('../src/body.js')
 
 // ---------------------------------------------------------------------------
-// Assertion helpers: every check bumps the counter printed at the end.
+// Assertion helpers: the printed count comes from counting-assert.mjs, which
+// counts only real assert calls (a commented-out assert drops the number).
 // ---------------------------------------------------------------------------
-let assertions = 0
-
 function ok(value, label = '') {
   assert.ok(value, label)
-  assertions += 1
 }
 function is(actual, expected, label = '') {
   assert.equal(actual, expected, label)
-  assertions += 1
 }
 function eq(actual, expected, label = '') {
   assert.deepEqual(actual, expected, label)
-  assertions += 1
 }
 // ---------------------------------------------------------------------------
 // Fake React: hooks are driven for real (refs stay stable by call order, state
@@ -749,8 +745,8 @@ if (failures.length > 0) {
     const message = failure.error && failure.error.stack ? failure.error.stack : String(failure.error)
     console.error(`FAIL test-body › ${failure.name}\n  ${message.split('\n').join('\n  ')}`)
   }
-  console.error(`test-body: ${cases.length - failures.length}/${cases.length} cases passed, ${failures.length} failed, ${assertions} assertions`)
+  console.error(`test-body: ${cases.length - failures.length}/${cases.length} cases passed, ${failures.length} failed, ${assertionCount()} assertions`)
   process.exitCode = 1
 } else {
-  console.log(`test-body: ${cases.length} cases, ${assertions} assertions PASS`)
+  console.log(`test-body: ${cases.length} cases, ${assertionCount()} assertions PASS`)
 }
